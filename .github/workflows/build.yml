@@ -1,0 +1,51 @@
+name: Build cooViewer (Intel Mac)
+
+on:
+  workflow_dispatch: # 手動実行のみ
+
+jobs:
+  build:
+    runs-on: macos-13 # Intel (x86_64) 環境のランナー
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Inspect project files
+        run: |
+          echo "=== Files in repository ==="
+          ls -la
+          echo "=== Xcode projects ==="
+          find . -maxdepth 3 -name "*.xcodeproj" -o -name "*.xcworkspace"
+
+      - name: Build app
+        run: |
+          # .xcodeproj を自動検出してビルドする
+          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" | head -n 1)
+          echo "Using project: $PROJ"
+          xcodebuild -project "$PROJ" \
+            -configuration Release \
+            -arch x86_64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            SYMROOT="$PWD/build" \
+            clean build
+
+      - name: Archive .app
+        run: |
+          APP_PATH=$(find "$PWD/build" -name "*.app" -maxdepth 3 | head -n 1)
+          echo "Found app: $APP_PATH"
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: .app file not found"
+            exit 1
+          fi
+          zip -r cooViewer-intel.zip "$(dirname "$APP_PATH")" -i "*.app*" || \
+          (cd "$(dirname "$APP_PATH")" && zip -r "$GITHUB_WORKSPACE/cooViewer-intel.zip" "$(basename "$APP_PATH")")
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cooViewer-intel
+          path: cooViewer-intel.zip
