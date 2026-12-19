@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-13 # Intel (x86_64) 環境のランナー
+    runs-on: macos-15-intel # Intel (x86_64) 環境のランナー
 
     steps:
       - name: Checkout repository
