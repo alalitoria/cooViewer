@@ -1,11 +1,11 @@
 name: Build cooViewer (Intel Mac)
 
 on:
-  workflow_dispatch: # 手動実行のみ
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-15-intel # Intel (x86_64) 環境のランナー
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -18,7 +18,7 @@ jobs:
           echo "=== Files in repository ==="
           ls -la
           echo "=== Xcode projects ==="
-          find . -maxdepth 3 -name "*.xcodeproj" -o -name "*.xcworkspace"
+          find . -maxdepth 3 \( -name "*.xcodeproj" -o -name "*.xcworkspace" \)
 
       - name: Build app
         run: |
@@ -26,15 +26,16 @@ jobs:
           echo "Using project: $PROJ"
           xcodebuild -project "$PROJ" \
             -sdk macosx \
-            -configuration Release \
-            ARCHS=x86_64 \
+            -configuration Deployment \
+            -arch x86_64 \
             ONLY_ACTIVE_ARCH=YES \
+            MACOSX_DEPLOYMENT_TARGET=10.13 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" \
             clean build
 
-      - name: Archive .app
+      - name: Archive app
         run: |
           APP_PATH=$(find "$PWD/build" -name "*.app" -maxdepth 5 | head -n 1)
           echo "Found app: $APP_PATH"
