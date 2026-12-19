@@ -22,12 +22,13 @@ jobs:
 
       - name: Build app
         run: |
-          # .xcodeproj を自動検出してビルドする
           PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" | head -n 1)
           echo "Using project: $PROJ"
           xcodebuild -project "$PROJ" \
+            -sdk macosx \
             -configuration Release \
-            -arch x86_64 \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" \
@@ -35,14 +36,13 @@ jobs:
 
       - name: Archive .app
         run: |
-          APP_PATH=$(find "$PWD/build" -name "*.app" -maxdepth 3 | head -n 1)
+          APP_PATH=$(find "$PWD/build" -name "*.app" -maxdepth 5 | head -n 1)
           echo "Found app: $APP_PATH"
           if [ -z "$APP_PATH" ]; then
             echo "Error: .app file not found"
             exit 1
           fi
-          zip -r cooViewer-intel.zip "$(dirname "$APP_PATH")" -i "*.app*" || \
-          (cd "$(dirname "$APP_PATH")" && zip -r "$GITHUB_WORKSPACE/cooViewer-intel.zip" "$(basename "$APP_PATH")")
+          ditto -c -k --keepParent "$APP_PATH" "$GITHUB_WORKSPACE/cooViewer-intel.zip"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
